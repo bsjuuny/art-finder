@@ -591,6 +591,9 @@ export default function Home() {
             </div>
           </div>
         </div>
+        <p className="mt-4 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <a className="underline" href="/privacy.html">개인정보 처리방침</a> · <a className="underline" href="/terms.html">이용약관</a>
+        </p>
       </footer>
 
       <AnimatePresence>
