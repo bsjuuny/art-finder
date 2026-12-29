@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { fetchReviews, BlogReview } from '@/utils/reviewApi';
+import { toSafeExternalUrl } from '@/utils/url';
 import { MessageSquare, ExternalLink, Calendar, User, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, A11y } from 'swiper/modules';
@@ -16,16 +17,19 @@ interface ReviewSectionProps {
 export default function ReviewSection({ title }: ReviewSectionProps) {
     const [reviews, setReviews] = useState<BlogReview[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadingTitle, setLoadingTitle] = useState(title);
     const swiperRef = useRef<SwiperType | null>(null);
 
+    // title 이 바뀌면 첫 화면을 그리기 전에 로딩 상태로 되돌린다.
+    if (title !== loadingTitle) {
+        setLoadingTitle(title);
+        setLoading(true);
+    }
+
     useEffect(() => {
-        if (!title) {
-            setLoading(false);
-            return;
-        }
+        if (!title) return;
 
         let cancelled = false;
-        setLoading(true);
 
         const getReviews = async () => {
             const data = await fetchReviews(title, 10);
@@ -106,15 +110,12 @@ export default function ReviewSection({ title }: ReviewSectionProps) {
                     onSwiper={(swiper) => { swiperRef.current = swiper; }}
                     className="review-swiper !pb-10"
                 >
-                    {reviews.map((review, index) => (
-                        <SwiperSlide key={index} className="!h-auto">
-                            <a
-                                href={review.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group relative p-5 md:p-8 rounded-2xl md:rounded-[2rem] glass transition-all shadow-xl border flex flex-col h-full"
-                                style={{ background: 'var(--surface-elevated)', borderColor: 'var(--border-color)' }}
-                            >
+                    {reviews.map((review, index) => {
+                        const safeLink = toSafeExternalUrl(review.link);
+                        const cardClassName = 'relative p-5 md:p-8 rounded-2xl md:rounded-[2rem] glass transition-all shadow-xl border flex flex-col h-full';
+                        const cardStyle = { background: 'var(--surface-elevated)', borderColor: 'var(--border-color)' };
+                        const cardContent = (
+                            <>
                                 <div className="flex justify-between items-center mb-4 gap-2">
                                     <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border min-w-0" style={{ background: 'var(--background)', borderColor: 'var(--border-color)' }}>
                                         <User size={11} className="text-indigo-400 shrink-0" />
@@ -132,19 +133,43 @@ export default function ReviewSection({ title }: ReviewSectionProps) {
                                 <h4
                                     className="text-base md:text-xl font-black mb-3 line-clamp-2 group-hover:text-indigo-400 transition-colors leading-snug"
                                     style={{ color: 'var(--foreground)' }}
-                                    dangerouslySetInnerHTML={{ __html: review.title }}
-                                />
+                                >
+                                    {review.title}
+                                </h4>
                                 <p
                                     className="text-sm line-clamp-3 leading-relaxed font-medium mb-5 flex-1"
                                     style={{ color: 'var(--text-secondary)' }}
-                                    dangerouslySetInnerHTML={{ __html: review.description }}
-                                />
-                                <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs uppercase tracking-widest group-hover:gap-3 transition-all">
-                                    Read Full Review <ExternalLink size={13} />
-                                </div>
-                            </a>
-                        </SwiperSlide>
-                    ))}
+                                >
+                                    {review.description}
+                                </p>
+                                {safeLink && (
+                                    <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs uppercase tracking-widest group-hover:gap-3 transition-all">
+                                        Read Full Review <ExternalLink size={13} />
+                                    </div>
+                                )}
+                            </>
+                        );
+
+                        return (
+                            <SwiperSlide key={index} className="!h-auto">
+                                {safeLink ? (
+                                    <a
+                                        href={safeLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`group ${cardClassName}`}
+                                        style={cardStyle}
+                                    >
+                                        {cardContent}
+                                    </a>
+                                ) : (
+                                    <div className={cardClassName} style={cardStyle}>
+                                        {cardContent}
+                                    </div>
+                                )}
+                            </SwiperSlide>
+                        );
+                    })}
                 </Swiper>
                 </div>
             ) : (

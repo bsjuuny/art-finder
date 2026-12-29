@@ -9,6 +9,14 @@ export interface BlogReview {
     date: string;
 }
 
+interface NaverBlogItem {
+    title?: string;
+    description?: string;
+    link: string;
+    bloggername?: string;
+    postdate?: string;
+}
+
 /**
  * 제목에서 네이버 검색에 효과적인 핵심 키워드를 추출합니다.
  *
@@ -60,7 +68,7 @@ export const fetchReviews = async (title: string, display: number = 10): Promise
         if (!response.ok) return [];
 
         const text = await response.text();
-        let data: { items?: unknown[] };
+        let data: { items?: NaverBlogItem[] };
         try {
             data = JSON.parse(text);
         } catch {
@@ -68,7 +76,7 @@ export const fetchReviews = async (title: string, display: number = 10): Promise
             return [];
         }
 
-        const items: unknown[] = data.items || [];
+        const items = data.items || [];
         if (!items.length) return [];
 
         const cutoff = new Date();
@@ -77,16 +85,18 @@ export const fetchReviews = async (title: string, display: number = 10): Promise
         const normalize = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, '').toLowerCase();
         const normKeyword = normalize(keyword);
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const decodeHtml = (s: string) =>
-            s.replace(/<[^>]+>/g, '')
-             .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-             .replace(/&amp;/g, '&').replace(/&quot;/g, '"')
-             .replace(/&#39;/g, "'").replace(/&apos;/g, "'");
+        // 디코딩하면 &lt;img ...&gt; 가 진짜 태그가 되므로, 스크립트가 돌지 않는 DOMParser 로 글자만 남긴다.
+        const decodeHtml = (s: string) => {
+            const decoded = s.replace(/<[^>]+>/g, '')
+                .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+                .replace(/&amp;/g, '&').replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'").replace(/&apos;/g, "'");
+            return new DOMParser().parseFromString(decoded, 'text/html').body.textContent ?? '';
+        };
 
-        return (items as any[])
+        return items
             .filter((item) => {
-                const dateRaw: string = item.postdate || '';
+                const dateRaw = item.postdate || '';
                 if (dateRaw.length === 8) {
                     const postDate = new Date(`${dateRaw.slice(0, 4)}-${dateRaw.slice(4, 6)}-${dateRaw.slice(6, 8)}`);
                     if (postDate < cutoff) return false;
@@ -96,7 +106,7 @@ export const fetchReviews = async (title: string, display: number = 10): Promise
                 return normTitle.includes(normKeyword) || normDesc.includes(normKeyword);
             })
             .map((item) => {
-                const dateRaw: string = item.postdate || '';
+                const dateRaw = item.postdate || '';
                 return {
                     title: decodeHtml(item.title || ''),
                     description: decodeHtml(item.description || ''),

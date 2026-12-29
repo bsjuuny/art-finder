@@ -1,45 +1,40 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Coffee, Heart } from "lucide-react";
 
+// waiting 은 서버 렌더와 같은 빈 화면이고, 스크롤 이벤트 뒤에만 document.body 를 쓴다.
+// closed 에서도 포털을 유지해야 닫힘 애니메이션이 끝까지 재생된다.
+type PopupState = "waiting" | "open" | "closed";
+
 export default function DonationPopup() {
-    const [mounted, setMounted] = useState(false);
-    const [isVisible, setIsVisible] = useState(false);
-    const [hasClosed, setHasClosed] = useState(false);
-
-    const handleScroll = useCallback(() => {
-        if (hasClosed || isVisible) return;
-
-        if (window.scrollY > 500) {
-            setIsVisible(true);
-        }
-    }, [hasClosed, isVisible]);
+    const [popupState, setPopupState] = useState<PopupState>("waiting");
 
     useEffect(() => {
-        setMounted(true);
-        const closed = sessionStorage.getItem("donationPopupClosed") === "true";
-        setHasClosed(closed);
+        if (sessionStorage.getItem("donationPopupClosed") === "true") return;
 
-        if (!closed) {
-            window.addEventListener("scroll", handleScroll);
-            return () => window.removeEventListener("scroll", handleScroll);
-        }
-    }, [handleScroll]);
+        const handleScroll = () => {
+            if (window.scrollY > 500) {
+                setPopupState((current) => (current === "waiting" ? "open" : current));
+            }
+        };
+
+        window.addEventListener("scroll", handleScroll);
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
 
     const closePopup = () => {
-        setIsVisible(false);
-        setHasClosed(true);
+        setPopupState("closed");
         sessionStorage.setItem("donationPopupClosed", "true");
     };
 
-    if (!mounted) return null;
+    if (popupState === "waiting") return null;
 
     return createPortal(
         <AnimatePresence>
-            {isVisible && (
+            {popupState === "open" && (
                 <motion.div
                     initial={{ opacity: 0, y: 40, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}

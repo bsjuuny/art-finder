@@ -9,8 +9,10 @@ import { motion } from 'framer-motion';
 import { useSearchParams, useRouter } from 'next/navigation';
 
 import { fetchCultureEventDetail } from '@/utils/api';
+import { toSafeExternalUrl } from '@/utils/url';
 import ReviewSection from '@/components/ReviewSection';
 import FavoriteButton from '@/components/FavoriteButton';
+import SafeHtml from '@/components/SafeHtml';
 import { CultureEvent } from '@/types';
 
 // ...
@@ -107,6 +109,9 @@ export default function EventDetailContent({ id, isModal = false }: { id: string
             </div>
         );
     }
+
+    const officialUrl = toSafeExternalUrl(event.url);
+    const placeUrl = toSafeExternalUrl(event.placeUrl);
 
     const containerClass = isModal
         ? "rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl transition-colors duration-300"
@@ -276,9 +281,9 @@ export default function EventDetailContent({ id, isModal = false }: { id: string
                             </div>
 
                             <div className="mt-auto pt-6 border-t border-white/5 flex flex-wrap gap-4">
-                                {event.url && (
+                                {officialUrl && (
                                     <a
-                                        href={event.url}
+                                        href={officialUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="flex-1 min-w-[140px] py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold flex items-center justify-center gap-2 transition-all shadow-lg"
@@ -287,9 +292,9 @@ export default function EventDetailContent({ id, isModal = false }: { id: string
                                         공식 홈페이지
                                     </a>
                                 )}
-                                {event.placeUrl && (
+                                {placeUrl && (
                                     <a
-                                        href={event.placeUrl}
+                                        href={placeUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="flex-1 min-w-[140px] py-3 rounded-xl glass hover:bg-white/10 font-semibold flex items-center justify-center gap-2 transition-all border"
@@ -312,8 +317,7 @@ export default function EventDetailContent({ id, isModal = false }: { id: string
                                     <span className="font-semibold" style={{ color: 'var(--foreground)' }}>상세 내용</span>
                                 </h3>
                                 <div className="prose prose-invert prose-slate max-w-none" style={{ color: 'var(--text-secondary)' }}>
-                                    {/* Ideally we would render HTML here if it's safe, often it's plain text or basic HTML */}
-                                    <div dangerouslySetInnerHTML={{ __html: event.contents1 }} />
+                                    <SafeHtml html={event.contents1} />
                                 </div>
                             </div>
                         )
